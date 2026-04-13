@@ -1,0 +1,113 @@
+<div class="chat-container">
+  <div class="user-info">
+    <div>
+      <span class="status-indicator"></span>
+      Chatting as: <strong><%= @username %></strong>
+    </div>
+    <div>
+      <a href="/logout" class="btn btn-secondary btn-small">Logout</a>
+    </div>
+  </div>
+  
+  <div class="messages" id="messages">
+    <% @messages.each do |msg| %>
+      <div class="message">
+        <div class="message-header">
+          <span class="message-username"><%= msg.username %></span>
+          <span class="message-time"><%= msg.timestamp %></span>
+        </div>
+        <div class="message-content"><%= msg.content %></div>
+      </div>
+    <% end %>
+  </div>
+  
+  <div class="message-input">
+    <input type="text" id="message-input" placeholder="Type your message..." maxlength="200">
+    <button onclick="sendMessage()">Send</button>
+  </div>
+</div>
+
+<script>
+let lastMessageId = <%= @messages.length > 0 ? @messages.last.id : 0 %>;
+const username = '<%= @username %>';
+
+// Auto-scroll to bottom
+function scrollToBottom() {
+  const messages = document.getElementById('messages');
+  messages.scrollTop = messages.scrollHeight;
+}
+
+// Send message function
+function sendMessage() {
+  const input = document.getElementById('message-input');
+  const content = input.value.trim();
+  
+  if (content === '') return;
+  
+  fetch('/api/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      content: content
+    })
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      input.value = '';
+      // Message will appear through polling, no need to add manually
+    } else {
+      console.error('Failed to send message:', data.error);
+    }
+  })
+  .catch(error => {
+    console.error('Error sending message:', error);
+  });
+}
+
+// Poll for new messages
+function pollMessages() {
+  fetch(`/api/messages?last_id=${lastMessageId}`)
+    .then(response => response.json())
+    .then(messages => {
+      if (messages.length > 0) {
+        const messagesContainer = document.getElementById('messages');
+        
+        messages.forEach(msg => {
+          const messageDiv = document.createElement('div');
+          messageDiv.className = 'message';
+          messageDiv.innerHTML = `
+            <div class="message-header">
+              <span class="message-username">${msg.username}</span>
+              <span class="message-time">${msg.timestamp}</span>
+            </div>
+            <div class="message-content">${msg.content}</div>
+          `;
+          messagesContainer.appendChild(messageDiv);
+          
+          if (msg.id > lastMessageId) {
+            lastMessageId = msg.id;
+          }
+        });
+        
+        scrollToBottom();
+      }
+    })
+    .catch(error => {
+      console.error('Error polling messages:', error);
+    });
+}
+
+// Handle Enter key in message input
+document.getElementById('message-input').addEventListener('keypress', function(e) {
+  if (e.key === 'Enter') {
+    sendMessage();
+  }
+});
+
+// Start polling and initial scroll
+scrollToBottom();
+setInterval(pollMessages, 1000); // Poll every second
+</script>

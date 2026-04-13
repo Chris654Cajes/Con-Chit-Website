@@ -1,0 +1,39 @@
+<% if @error %>
+  <div class="error"><%= @error %></div>
+<% end %>
+
+<form action="/login" method="post">
+  <div class="form-group">
+    <label for="username">Enter your name to start chatting:</label>
+    <input type="text" id="username" name="username" placeholder="Your name..." required maxlength="20" autofocus>
+  </div>
+  <button type="submit" class="btn">Start Chatting</button>
+</form>
+
+<div class="info-box">
+  <h3>How it works:</h3>
+  <ul>
+    <li>1. Enter your name above</li>
+    <li>2. Start chatting with others on the same Wi-Fi</li>
+    <li>3. Messages update in real-time</li>
+    <li>4. No registration required</li>
+  </ul>
+  <p style="margin-top: 15px; font-size: 0.9rem; color: #666;">
+    Access this chat room from any device on: <strong id="local-ip">Loading...</strong>
+  </p>
+</div>
+
+<script>
+// Try to get local IP address
+fetch('/api/status')
+  .then(response => response.json())
+  .then(data => {
+    const ipElement = document.getElementById('local-ip');
+    if (ipElement) {
+      ipElement.textContent = window.location.hostname + ':' + window.location.port;
+    }
+  })
+  .catch(err => {
+    console.log('Could not get server info');
+  });
+</script>
